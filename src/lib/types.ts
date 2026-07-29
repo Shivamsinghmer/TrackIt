@@ -1,4 +1,5 @@
 export type ItemType = "lost" | "found";
+export type ClaimStatus = "pending" | "approved" | "rejected";
 export type ItemStatus = "open" | "matched" | "claimed" | "returned" | "closed";
 
 export type Item = {
@@ -42,3 +43,16 @@ export const ITEM_CATEGORIES = [
   "Clothing",
   "Other",
 ] as const;
+
+export type ClaimAnswer = { question: string; answer: string };
+
+export type Claim = {
+  id: string;
+  item_id: string;
+  claimant_id: string;
+  answers: ClaimAnswer[];
+  status: ClaimStatus;
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+};

@@ -32,9 +32,23 @@ export function GlobeSection() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [shouldMountGlobe, setShouldMountGlobe] = useState(false);
 
+  // Defers the three.js build until the globe is near the viewport, without
+  // making it depend on the observer firing: IntersectionObserver callbacks
+  // don't run in a non-compositing context (background tab, headless render,
+  // print), and a section that silently never mounts is worse than loading it
+  // early. Hence the immediate rect check plus the timeout backstop.
   useEffect(() => {
+    if (shouldMountGlobe) return;
     const node = mountRef.current;
-    if (!node || shouldMountGlobe) return;
+    if (!node) return;
+
+    const nearViewport = () =>
+      node.getBoundingClientRect().top < window.innerHeight + 200;
+    if (nearViewport()) {
+      setShouldMountGlobe(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -48,7 +62,18 @@ export function GlobeSection() {
       { root: null, threshold: 0.1, rootMargin: "200px 0px" }
     );
     observer.observe(node);
-    return () => observer.disconnect();
+
+    const onScroll = () => {
+      if (nearViewport()) setShouldMountGlobe(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const backstop = window.setTimeout(() => setShouldMountGlobe(true), 2500);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(backstop);
+    };
   }, [shouldMountGlobe]);
 
   // Globe lists `dots` and `markerConfig` in its effect deps and rebuilds the
@@ -98,7 +123,8 @@ export function GlobeSection() {
               initialLongitude={-80}
               oceanColor={c.background}
               outlineColor={c.foreground}
-              showOutline
+              showOutline 
+              outlineWidth={2}
               graticuleColor={c.muted}
               showGrid
               stopOnHover

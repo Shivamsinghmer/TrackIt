@@ -41,7 +41,7 @@ export default async function LandingPage() {
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
-      <LandingHero signedIn={Boolean(user)} />
+      <LandingHero signedIn={Boolean(user)} email={user?.email} />
 
       <section className="mx-auto w-full max-w-6xl px-6 py-24 md:px-12 md:py-32">
         <h2 className="font-serif max-w-[16ch] text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.05] font-normal tracking-tight text-balance">

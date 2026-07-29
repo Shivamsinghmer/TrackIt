@@ -66,7 +66,7 @@ export default async function DashboardPage() {
                 >
                   <span className="font-medium">{item.title}</span>
                   <span className="text-muted-foreground capitalize">
-                    {item.type} · {item.status}
+                    {item.type} &middot; {item.status}
                   </span>
                 </Link>
               ))}

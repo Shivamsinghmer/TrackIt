@@ -16,9 +16,25 @@ export function LandingOutro() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [shouldMountEffects, setShouldMountEffects] = useState(false);
 
+  // Defers the canvas work until the footer is near the viewport, but never
+  // makes existence depend on it: an IntersectionObserver callback doesn't run
+  // in a non-compositing context (background tab, headless render, print), and
+  // a footer that silently never mounts is a worse bug than loading it early.
+  // Hence the immediate rect check plus the timeout backstop.
   useEffect(() => {
+    if (shouldMountEffects) return;
     const node = mountRef.current;
-    if (!node || shouldMountEffects) return;
+    if (!node) return;
+
+    const nearViewport = () => {
+      const { top } = node.getBoundingClientRect();
+      return top < window.innerHeight + 300;
+    };
+    if (nearViewport()) {
+      setShouldMountEffects(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -32,7 +48,18 @@ export function LandingOutro() {
       { root: null, threshold: 0, rootMargin: "300px 0px" }
     );
     observer.observe(node);
-    return () => observer.disconnect();
+
+    const onScroll = () => {
+      if (nearViewport()) setShouldMountEffects(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const backstop = window.setTimeout(() => setShouldMountEffects(true), 2500);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(backstop);
+    };
   }, [shouldMountEffects]);
 
   return (

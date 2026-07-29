@@ -6,6 +6,7 @@ import ChromaticWaves from "@/components/chromatic-waves";
 import { Logo } from "@/components/logo";
 import { ThemeToggleButton } from "@/components/ui/skiper-ui/skiper26";
 import { useTokenColors } from "@/lib/use-token-colors";
+import { UserMenu } from "@/components/user-menu";
 
 
 function usePrefersReducedMotion() {
@@ -20,7 +21,13 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-export function LandingHero({ signedIn }: { signedIn: boolean }) {
+export function LandingHero({
+  signedIn,
+  email,
+}: {
+  signedIn: boolean;
+  email?: string;
+}) {
   const reducedMotion = usePrefersReducedMotion();
   const c = useTokenColors();
 
@@ -72,9 +79,9 @@ export function LandingHero({ signedIn }: { signedIn: boolean }) {
         className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-background"
       />
 
-      <nav className="relative flex items-center justify-between px-6 py-2 md:px-12">
+      <nav className="relative flex items-center justify-between gap-4 px-6 py-5 md:px-12">
         <Link href="/" aria-label="TrackIt Campus — home">
-          <Logo className="h-25" />
+          <Logo className="h-10" />
         </Link>
         <div className="flex items-center gap-4">
           <Link
@@ -84,10 +91,11 @@ export function LandingHero({ signedIn }: { signedIn: boolean }) {
             {signedIn ? "Open the app" : "Sign in"}
           </Link>
           <ThemeToggleButton
-            variant="circle-blur"
+            variant="circle"
             start="top-right"
             className="size-8 border border-border bg-primary"
           />
+          {signedIn && email && <UserMenu email={email} />}
         </div>
       </nav>
 

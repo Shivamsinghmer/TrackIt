@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -21,7 +23,7 @@ export default function SignUpPage() {
     setError(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -33,6 +35,15 @@ export default function SignUpPage() {
       setError(error.message);
       setLoading(false);
       return;
+    }
+
+    if (data.user) {
+      await supabase.from("profiles").upsert({
+        id: data.user.id,
+        full_name: fullName.trim() || null,
+        phone: phone.trim() || null,
+        updated_at: new Date().toISOString(),
+      });
     }
 
     router.push("/auth/sign-up-success");
@@ -54,6 +65,7 @@ export default function SignUpPage() {
             type="email"
             autoComplete="email"
             required
+            placeholder="Your Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -64,12 +76,34 @@ export default function SignUpPage() {
             id="password"
             type="password"
             autoComplete="new-password"
+            placeholder="Your Password"
             required
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
           <p className="text-xs text-muted-foreground">At least 6 characters.</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="fullName">Full name</Label>
+          <Input
+            id="fullName"
+            autoComplete="name"
+            placeholder="Your name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="phone">Phone number</Label>
+          <Input
+            id="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="+91 1234567890"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">

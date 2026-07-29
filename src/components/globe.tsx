@@ -158,6 +158,25 @@ function latLngToPosition(
     return { x, y, z };
 }
 
+const LAND_URL =
+    "https://raw.githubusercontent.com/martynafford/natural-earth-geojson/refs/heads/master/50m/physical/ne_50m_land.json";
+
+// Cached across mounts/rebuilds: the land data never changes, and refetching a
+// few hundred KB on every rebuild was pure latency.
+let landDataPromise: Promise<any> | null = null;
+function loadLandData(): Promise<any> {
+    if (!landDataPromise) {
+        landDataPromise = fetch(LAND_URL).then((r) => {
+            if (!r.ok) throw new Error("Failed to load land data");
+            return r.json();
+        });
+        landDataPromise.catch(() => {
+            landDataPromise = null; // allow a later mount to retry
+        });
+    }
+    return landDataPromise;
+}
+
 interface Marker {
     lat: number;
     lng: number;
@@ -231,6 +250,17 @@ export default function Globe({
     style,
 }: GlobeProps) {
     const containerRef = useRef<HTMLDivElement>(null);
+    // Live scene handles, so colour changes never require a rebuild.
+    const sceneRefs = useRef<{
+        renderer?: WebGLRenderer;
+        scene?: Scene;
+        camera?: PerspectiveCamera;
+        ocean?: MeshBasicMaterial;
+        graticule?: MeshBasicMaterial;
+        outline?: MeshBasicMaterial;
+        dot?: MeshBasicMaterial;
+        markers: MeshBasicMaterial[];
+    }>({ markers: [] });
     const [, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -250,6 +280,9 @@ export default function Globe({
         markerConfig.size
     );
     const scaleMultiplier = mapScaleUiToMultiplier(scale);
+    // Depend on the marker positions, not the wrapper object — the object's
+    // identity changes whenever its colour does.
+    const markerPoints = markerConfig.markers;
 
     useEffect(() => {
         if (!containerRef.current) return;
@@ -311,6 +344,10 @@ export default function Globe({
         });
         const oceanMesh = new Mesh(oceanGeometry, oceanMaterial);
         scene.add(oceanMesh);
+        sceneRefs.current.renderer = renderer;
+        sceneRefs.current.scene = scene;
+        sceneRefs.current.camera = camera;
+        sceneRefs.current.ocean = oceanMaterial;
 
         let globeOutlineMesh: Mesh | null = null;
         if (showOutline && outlineColor && outlineRgba.a > 0) {
@@ -367,6 +404,7 @@ export default function Globe({
                 transparent: graticuleRgba.a < 1 || graticuleRgba.a === 0,
                 opacity: graticuleRgba.a,
             });
+            sceneRefs.current.graticule = graticuleMaterial;
             const gridSpacing = 15;
             for (let lat = -90; lat <= 90; lat += gridSpacing) {
                 const positions: number[] = [];
@@ -460,11 +498,7 @@ export default function Globe({
         const loadWorldData = async () => {
             try {
                 setIsLoading(true);
-                const response = await fetch(
-                    "https://raw.githubusercontent.com/martynafford/natural-earth-geojson/refs/heads/master/50m/physical/ne_50m_land.json"
-                );
-                if (!response.ok) throw new Error("Failed to load land data");
-                const landFeatures = await response.json();
+                const landFeatures = await loadLandData();
 
                 while (continentOutlineGroup.children.length > 0) {
                     continentOutlineGroup.remove(
@@ -480,6 +514,7 @@ export default function Globe({
                         depthTest: true,
                         depthWrite: true,
                     });
+                    sceneRefs.current.outline = outlineMaterial;
                     const projection = geoEquirectangular();
                     const pathGenerator = geoPath().projection(projection);
                     let processedCount = 0;
@@ -697,6 +732,7 @@ export default function Globe({
                             transparent: dotRgba.a < 1 || dotRgba.a === 0,
                             opacity: dotRgba.a,
                         });
+                        sceneRefs.current.dot = dotMaterial;
                         const instanced = new InstancedMesh(
                             dotGeometry,
                             dotMaterial,
@@ -734,6 +770,7 @@ export default function Globe({
         const updateMarkers = () => {
             markerMeshes.forEach((mesh) => globeGroup.remove(mesh));
             markerMeshes = [];
+            sceneRefs.current.markers = [];
             if (markerConfig.markers && markerConfig.markers.length > 0) {
                 const markerSize = 0.01 * markerRadiusMultiplier;
                 const markerGeometry = new SphereGeometry(markerSize, 16, 16);
@@ -762,6 +799,9 @@ export default function Globe({
                     );
                     globeGroup.add(markerMesh);
                     markerMeshes.push(markerMesh);
+                    sceneRefs.current.markers.push(
+                        markerMesh.material as MeshBasicMaterial
+                    );
                 });
             }
         };
@@ -939,26 +979,25 @@ export default function Globe({
                 container.removeChild(canvas);
             }
         };
+        // Colour props are deliberately NOT dependencies. They are applied by the
+        // effect below, which mutates the existing materials. Including them here
+        // tore down and rebuilt the entire scene (geodata fetch + ~1400 tube
+        // geometries) on every theme toggle, freezing the page for seconds.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
         speed,
         smoothing,
-        dots,
         fill,
-        fillColor,
         allDots,
         density,
         dotSize,
-        dotColor,
         scale,
         stopOnHover,
-        markerConfig,
+        markerPoints,
         direction,
         initialLatitude,
         initialLongitude,
-        oceanColor,
-        outlineColor,
         showOutline,
-        graticuleColor,
         showGrid,
         outlineWidth,
         dragSpeed,
@@ -968,6 +1007,33 @@ export default function Globe({
         dotSizeMultiplier,
         markerRadiusMultiplier,
         scaleMultiplier,
+    ]);
+
+    // Cheap in-place colour updates. No geometry is rebuilt.
+    useEffect(() => {
+        const refs = sceneRefs.current;
+        if (!refs.renderer || !refs.scene || !refs.camera) return;
+        const apply = (mat: MeshBasicMaterial | undefined, css?: string) => {
+            if (!mat || !css) return;
+            const rgba = parseColorToRgba(css);
+            mat.color.set(new Color(css));
+            mat.opacity = rgba.a;
+            mat.transparent = rgba.a < 1;
+            mat.needsUpdate = true;
+        };
+        apply(refs.ocean, oceanColor);
+        apply(refs.graticule, graticuleColor);
+        apply(refs.outline, outlineColor);
+        apply(refs.dot, dotColor);
+        for (const m of refs.markers) apply(m, markerConfig.color);
+        refs.renderer.render(refs.scene, refs.camera);
+    }, [
+        oceanColor,
+        graticuleColor,
+        outlineColor,
+        dotColor,
+        markerConfig.color,
+        fillColor,
     ]);
 
     const containerStyle: CSSProperties = {

@@ -1,10 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/server";
 import { embedText, embedImage, toVectorLiteral } from "@/lib/jina";
 import { generateClaimQuestions } from "@/lib/groq";
+import { getUserEmail } from "@/lib/supabase-admin";
+import { appUrl, sendMatchEmail } from "@/lib/notify";
 import type { Item, ItemType } from "@/lib/types";
 
 export type ActionState = { error: string } | undefined;
@@ -102,15 +105,37 @@ export async function createItemAction(
     return { error: insertError?.message ?? "Could not save report." };
   }
 
-  await findAndStoreMatches(inserted.id, type, imageEmbedding ?? textEmbedding);
+  // Always query with the TEXT embedding — never the image one. See the note
+  // on findAndStoreMatches.
+  await findAndStoreMatches(inserted.id, type, title, location, textEmbedding);
 
   revalidatePath("/items");
   redirect(`/items/${inserted.id}`);
 }
 
+/**
+ * The query embedding must always be the item's TEXT embedding.
+ *
+ * match_items normalises a candidate's text column with text-query anchors and
+ * its image column with cross-modal anchors — both of which only hold when the
+ * *query* is text. Passing an image embedding (as this did when a photo was
+ * present) pushed every real pair through the wrong scale: a textbook match
+ * scoring 0.318 normalised to 0.000, so nothing ever matched.
+ *
+ * Measured separation for this model:
+ *   text  vs text    unrelated 0.46  related 0.84   <- strong
+ *   text  vs image   unrelated 0.09  related 0.32   <- strong
+ *   image vs image   unrelated 0.668 related 0.665  <- no signal at all
+ *
+ * That last row is why image-to-image comparison is deliberately unused: two
+ * photos of different objects score the same as two photos of similar ones.
+ * Don't "improve" this by feeding the image embedding back in.
+ */
 async function findAndStoreMatches(
   itemId: string,
   type: ItemType,
+  title: string,
+  location: string | null,
   queryEmbedding: number[] | null
 ) {
   if (!queryEmbedding) return;
@@ -137,13 +162,88 @@ async function findAndStoreMatches(
     similarity_score: c.similarity,
   }));
 
-  const { error: matchError } = await supabase
+  // ignoreDuplicates makes this ON CONFLICT DO NOTHING, so select() returns
+  // only the rows that were genuinely new — exactly the set worth emailing on.
+  const { data: newMatches, error: matchError } = await supabase
     .from("matches")
-    .upsert(rows, { onConflict: "lost_item_id,found_item_id", ignoreDuplicates: true });
+    .upsert(rows, { onConflict: "lost_item_id,found_item_id", ignoreDuplicates: true })
+    .select("id, lost_item_id, found_item_id, similarity_score, notified_at");
 
   if (matchError) {
     // Non-fatal: the report itself is already saved.
     console.error("Storing matches failed", matchError);
+    return;
+  }
+
+  // Only a newly filed FOUND report can surprise someone: whoever reports a
+  // lost item sees its matches on screen immediately after submitting.
+  if (type !== "found" || !newMatches?.length) return;
+
+  // Runs after the response is sent, so the reporter isn't kept waiting on
+  // email delivery.
+  after(async () => {
+    await notifyLostReporters(
+      newMatches as MatchRow[],
+      { title, location }
+    );
+  });
+}
+
+type MatchRow = {
+  id: string;
+  lost_item_id: string;
+  found_item_id: string;
+  similarity_score: number;
+  notified_at: string | null;
+};
+
+async function notifyLostReporters(
+  matches: MatchRow[],
+  found: { title: string; location: string | null }
+) {
+  const pending = matches.filter((m) => !m.notified_at);
+  if (!pending.length) return;
+
+  const supabase = await createClient();
+  const { data: lostItems } = await supabase
+    .from("items")
+    .select("id, title, reporter_id")
+    .in("id", pending.map((m) => m.lost_item_id))
+    .returns<Pick<Item, "id" | "title" | "reporter_id">[]>();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  for (const match of pending) {
+    const lost = lostItems?.find((i) => i.id === match.lost_item_id);
+    if (!lost) continue;
+    // Don't email someone about their own find.
+    if (lost.reporter_id === user?.id) continue;
+
+    const to = await getUserEmail(lost.reporter_id);
+    if (!to) {
+      console.warn(
+        "[notify] no email for reporter — is SUPABASE_SERVICE_ROLE_KEY set?"
+      );
+      continue;
+    }
+
+    const result = await sendMatchEmail({
+      to,
+      lostTitle: lost.title,
+      foundTitle: found.title,
+      foundLocation: found.location,
+      similarity: match.similarity_score,
+      itemUrl: appUrl(`/items/${match.found_item_id}`),
+    });
+
+    if (result.sent) {
+      await supabase
+        .from("matches")
+        .update({ notified_at: new Date().toISOString() })
+        .eq("id", match.id);
+    }
   }
 }
 
@@ -200,10 +300,13 @@ export async function getClaimQuestionsAction(
 
   const { data: item } = await supabase
     .from("items")
-    .select("title, description, category, color, reporter_id")
+    .select("type, title, description, category, color, reporter_id")
     .eq("id", itemId)
     .single<
-      Pick<Item, "title" | "description" | "category" | "color" | "reporter_id">
+      Pick<
+        Item,
+        "type" | "title" | "description" | "category" | "color" | "reporter_id"
+      >
     >();
 
   if (!item) return { error: "Item not found." };
@@ -212,6 +315,14 @@ export async function getClaimQuestionsAction(
   // would hand a would-be false claimant the exact script they'll be asked.
   if (item.reporter_id !== user.id) {
     return { error: "Only the person who filed this report can generate verification questions." };
+  }
+
+  // Only meaningful on a found item: the finder screens whoever claims it. On a
+  // lost report the reporter is the owner, so there is nobody to verify.
+  // Enforced here too because server actions are public POST endpoints — the UI
+  // gate is not a security boundary.
+  if (item.type !== "found") {
+    return { error: "Verification questions only apply to found items." };
   }
 
   try {

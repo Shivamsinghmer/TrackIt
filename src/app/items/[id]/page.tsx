@@ -4,7 +4,10 @@ import { createClient } from "@/lib/server";
 import { AppHeader } from "@/components/app-header";
 import { Badge } from "@/components/ui/badge";
 import { ClaimAssistant } from "@/components/claim-assistant";
-import { ITEM_COLUMNS, type Item } from "@/lib/types";
+import { ClaimForm } from "@/components/claim-form";
+import { ClaimReview } from "@/components/claim-review";
+import { HandoverSection } from "@/components/handover-confirm";
+import { ITEM_COLUMNS, type Claim, type Item } from "@/lib/types";
 
 export default async function ItemDetailPage({
   params,
@@ -26,6 +29,23 @@ export default async function ItemDetailPage({
     data: { user },
   } = await supabase.auth.getUser();
   const isReporter = user?.id === item.reporter_id;
+  // Challenge questions are a tool for the *finder* to screen someone claiming
+  // the item. On a lost report the reporter is already the owner, so there is
+  // nobody to verify and the panel is meaningless.
+  const canVerifyClaims = isReporter && item.type === "found";
+  // Anyone signed in who didn't report a found item can claim it.
+  const canClaim = Boolean(user) && item.type === "found" && !isReporter;
+
+  // RLS returns only what the viewer is allowed to see: the finder gets every
+  // claim on their item, a claimant gets just their own. One query, both cases.
+  const { data: claimsRaw } = await supabase
+    .from("claims")
+    .select("id, item_id, claimant_id, answers, status, note, created_at, decided_at")
+    .eq("item_id", id)
+    .order("created_at", { ascending: false })
+    .returns<Claim[]>();
+  const claims = claimsRaw ?? [];
+  const myClaim = claims.find((c) => c.claimant_id === user?.id);
 
   const matchColumn = item.type === "lost" ? "lost_item_id" : "found_item_id";
   const otherColumn = item.type === "lost" ? "found_item_id" : "lost_item_id";
@@ -47,6 +67,15 @@ export default async function ItemDetailPage({
     similarity: m.similarity_score as number,
     item: matchedItems?.find((i) => i.id === m[otherColumn]),
   }));
+
+  // Fetch handover for items in claimed/returned status
+  const { data: handover } = item.status === "claimed" || item.status === "returned"
+    ? await supabase
+        .from("handovers")
+        .select("*")
+        .eq("item_id", id)
+        .single()
+    : { data: null };
 
   return (
     <div className="flex flex-1 flex-col">
@@ -79,6 +108,17 @@ export default async function ItemDetailPage({
                 {item.type}
               </Badge>
               {item.category && <Badge variant="outline">{item.category}</Badge>}
+              <Badge
+                className={
+                  item.status === "returned"
+                    ? "bg-accent text-accent-foreground"
+                    : item.status === "claimed"
+                      ? "bg-muted text-muted-foreground"
+                      : "bg-muted text-muted-foreground"
+                }
+              >
+                {item.status}
+              </Badge>
             </div>
             <h1 className="text-xl font-semibold">{item.title}</h1>
             <p className="text-sm text-muted-foreground">{item.description}</p>
@@ -147,7 +187,16 @@ export default async function ItemDetailPage({
           )}
         </div>
 
-        {isReporter && <ClaimAssistant itemId={item.id} />}
+        {canClaim && (
+          <ClaimForm itemId={item.id} existingStatus={myClaim?.status} />
+        )}
+
+        {canVerifyClaims && <ClaimReview claims={claims} />}
+        {canVerifyClaims && <ClaimAssistant itemId={item.id} />}
+
+        {user && handover && (
+          <HandoverSection handover={handover} userId={user.id} itemId={item.id} />
+        )}
       </div>
     </div>
   );

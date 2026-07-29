@@ -9,23 +9,26 @@ import { cn } from "@/lib/utils";
  * decorative so screen readers don't announce the brand twice.
  */
 export function Logo({ className }: { className?: string }) {
-  const dims = { width: 552, height: 452 };
+  // Intrinsic size of the trimmed artwork. The source PNGs shipped with ~66%
+  // vertical transparent padding, which made the mark look tiny at any height;
+  // they've been cropped to their content box (originals kept as *.orig.png).
+  const dims = { width: 481, height: 153 };
   return (
     <>
       <Image
         {...dims}
-        src="/logo-light.png"
+        src="/trackit-logo-light.png"
         alt="TrackIt Campus"
         priority
-        className={cn("w-auto dark:hidden", className)}
+        className={cn("h-9 w-auto dark:hidden", className)}
       />
       <Image
         {...dims}
-        src="/logo-dark.png"
+        src="/trackit-logo-dark.png"
         alt=""
         aria-hidden
         priority
-        className={cn("hidden w-auto dark:block", className)}
+        className={cn("hidden h-9 w-auto dark:block", className)}
       />
     </>
   );
