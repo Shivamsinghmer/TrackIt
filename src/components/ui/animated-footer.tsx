@@ -335,26 +335,33 @@ export function AnimatedFooter({
     const hoverHand = (hand: Hand, clientX: number, clientY: number) => {
       const rect = hand.canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      const mouseCol = ((clientX - rect.left) / rect.width) * hand.columns;
-      const mouseRow = ((clientY - rect.top) / rect.height) * hand.rows;
+      const mouseCol = ((clientX - rect.left) / rect.width) * hand.columns - 0.5;
+      const mouseRow = ((clientY - rect.top) / rect.height) * hand.rows - 0.5;
+      const centerCol = Math.round(mouseCol);
+      const centerRow = Math.round(mouseRow);
+      const radius = Math.max(1, Math.ceil(liveRef.current.hoverRadius));
 
       let closest: Cell | null = null;
-      let closestDist = Infinity;
-      for (const cell of hand.cellList) {
-        const dx = mouseCol - cell.col;
-        const dy = mouseRow - cell.row;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closest = cell;
+      let closestDistSq = Infinity;
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const cell = hand.cells.get(`${centerCol + dx},${centerRow + dy}`);
+          if (!cell) continue;
+          const dCol = mouseCol - cell.col;
+          const dRow = mouseRow - cell.row;
+          const distSq = dCol * dCol + dRow * dRow;
+          if (distSq < closestDistSq) {
+            closestDistSq = distSq;
+            closest = cell;
+          }
         }
       }
-      if (closest && closestDist <= liveRef.current.hoverRadius) {
+      if (closest && closestDistSq <= liveRef.current.hoverRadius * liveRef.current.hoverRadius) {
         highlightCluster(hand.cells, closest);
       }
     };
 
-    const onMouseMove = (event: MouseEvent) => {
+    const onPointerMove = (event: PointerEvent) => {
       const strength = liveRef.current.parallaxStrength;
       const rect = root.getBoundingClientRect();
       const w = rect.width || 1;
@@ -363,7 +370,12 @@ export function AnimatedFooter({
       pointer.y = ((event.clientY - rect.top) / h - 0.5) * strength * 2;
       for (const hand of hands) hoverHand(hand, event.clientX, event.clientY);
     };
-    window.addEventListener("mousemove", onMouseMove);
+    const onPointerLeave = () => {
+      pointer.x = 0;
+      pointer.y = 0;
+    };
+    root.addEventListener("pointermove", onPointerMove, { passive: true });
+    root.addEventListener("pointerleave", onPointerLeave);
 
     // ── Unified render loop: ASCII + parallax + reveal curtain ───────────
     let rafId = 0;
@@ -464,7 +476,8 @@ export function AnimatedFooter({
     // ── Cleanup ──────────────────────────────────────────────────────────
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("mousemove", onMouseMove);
+      root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener("pointerleave", onPointerLeave);
       observer?.disconnect();
       gsap.killTweensOf([curtain, ...chars]);
     };

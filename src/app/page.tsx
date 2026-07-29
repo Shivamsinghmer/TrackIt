@@ -8,7 +8,7 @@ import { LandingOutro } from "@/components/landing-outro";
 import { CursorCard } from "@/components/ui/cursor-card";
 
 export const metadata: Metadata = {
-  title: "FindIt Campus — AI lost & found for campus",
+  title: "TrackIt Campus — AI lost & found for campus",
   description:
     "Report a lost or found item and let AI match it against every other report by photo and description.",
 };
@@ -40,20 +40,20 @@ export default async function LandingPage() {
   } = await supabase.auth.getUser();
 
   return (
-    <div className="flex flex-1 flex-col bg-[#0b0809] text-[#f4f1f2]">
+    <div className="flex flex-1 flex-col bg-background text-foreground">
       <LandingHero signedIn={Boolean(user)} />
 
       <section className="mx-auto w-full max-w-6xl px-6 py-24 md:px-12 md:py-32">
-        <h2 className="font-heading max-w-[16ch] text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.05] font-semibold text-balance uppercase">
+        <h2 className="font-serif max-w-[16ch] text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.05] font-normal tracking-tight text-balance">
           Three steps, start to finish
         </h2>
-        <p className="mt-5 max-w-[52ch] leading-relaxed text-[#f4f1f2]/65">
+        <p className="mt-5 max-w-[52ch] leading-relaxed text-muted-foreground">
           From the moment something is{" "}
           <CursorCard
             image="/animated-footer/key.svg"
             description="Lost or found, both start the same way: a photo, a sentence, a place."
             href="#report"
-            className="text-[#f075a8] hover:bg-[#ca5a89]/20"
+            className="text-foreground underline decoration-accent-foreground underline-offset-4 hover:bg-accent"
           >
             reported
           </CursorCard>{" "}
@@ -62,7 +62,7 @@ export default async function LandingPage() {
             image="/animated-footer/magnifier.svg"
             description="Embeddings compare every new report against the opposite list automatically."
             href="#match"
-            className="text-[#f075a8] hover:bg-[#ca5a89]/20"
+            className="text-foreground underline decoration-accent-foreground underline-offset-4 hover:bg-accent"
           >
             matched
           </CursorCard>
@@ -71,13 +71,13 @@ export default async function LandingPage() {
         <ol className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-3">
           {STEPS.map((step) => (
             <li key={step.n} className="flex flex-col gap-3">
-              <span className="font-heading text-4xl leading-none font-medium text-[#ca5a89]">
+              <span className="font-serif text-4xl leading-none font-normal text-accent-foreground">
                 {step.n}
               </span>
-              <h3 className="font-heading text-xl font-medium tracking-wide uppercase">
+              <h3 className="text-sm font-semibold tracking-wide uppercase">
                 {step.title}
               </h3>
-              <p className="leading-relaxed text-[#f4f1f2]/70">{step.body}</p>
+              <p className="leading-relaxed text-muted-foreground">{step.body}</p>
             </li>
           ))}
         </ol>
@@ -85,14 +85,14 @@ export default async function LandingPage() {
 
       <section
         id="match"
-        className="border-t border-[#f4f1f2]/10 bg-[#0e0a0c]"
+        className="border-t border-border bg-secondary"
       >
         <div className="mx-auto w-full max-w-6xl px-6 py-24 md:px-12 md:py-32">
           <div className="mb-12 flex flex-col gap-4 md:mb-14 md:max-w-[42rem]">
-            <h2 className="font-heading text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.05] font-semibold text-balance uppercase">
+            <h2 className="font-serif text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.05] font-normal tracking-tight text-balance">
               What&apos;s doing the work
             </h2>
-            <p className="leading-relaxed text-[#f4f1f2]/65">
+            <p className="leading-relaxed text-muted-foreground">
               One loop: report, match, verify, return. The first four are
               built and running today; the staff analytics view is next.
             </p>
@@ -105,14 +105,14 @@ export default async function LandingPage() {
 
       <section
         id="report"
-        className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 border-t border-[#f4f1f2]/10 px-6 py-24 md:px-12 md:py-32"
+        className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 border-t border-border px-6 py-24 md:px-12 md:py-32"
       >
-        <h2 className="font-heading max-w-[18ch] text-[clamp(1.75rem,5vw,3.5rem)] leading-[1.02] font-semibold text-balance uppercase">
+        <h2 className="font-serif max-w-[18ch] text-[clamp(1.75rem,5vw,3.5rem)] leading-[1.02] font-normal tracking-tight text-balance">
           Lost something today?
         </h2>
         <Link
           href={user ? "/items/new?type=lost" : "/auth/sign-up"}
-          className="inline-flex h-12 items-center justify-center rounded-lg bg-[#f4f1f2] px-7 text-base font-bold text-[#0b0809] transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#f075a8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0809] focus-visible:outline-none motion-reduce:hover:translate-y-0"
+          className="inline-flex h-12 items-center justify-center border border-foreground bg-primary px-7 text-base font-medium text-primary-foreground shadow transition-all duration-150 ease-out hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0"
         >
           {user ? "Report an item" : "Get started"}
         </Link>

@@ -1,4 +1,4 @@
--- FindIt Campus: core schema
+-- TrackIt Campus: core schema
 -- Run this in the Supabase SQL Editor for project pxpnpuadzhfwyhlihuzp
 -- (the local Supabase MCP connector is linked to a different account/project,
 -- so this migration can't be applied automatically from here).

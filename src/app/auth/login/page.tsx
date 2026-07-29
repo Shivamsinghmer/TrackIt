@@ -41,7 +41,7 @@ export default function LoginPage() {
       <div className="flex flex-col gap-1.5">
         <h1 className="text-xl font-semibold">Sign in</h1>
         <p className="text-sm text-muted-foreground">
-          Welcome back to FindIt Campus.
+          Welcome back to TrackIt Campus.
         </p>
       </div>
       <form onSubmit={handleLogin} className="flex flex-col gap-5">

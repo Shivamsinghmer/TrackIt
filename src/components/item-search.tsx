@@ -33,8 +33,8 @@ export function ItemSearch() {
         }}
       >
         <TabsList>
-          <TabsTrigger value="found">I lost something — search found items</TabsTrigger>
-          <TabsTrigger value="lost">I found something — search lost reports</TabsTrigger>
+          <TabsTrigger value="found">Search found items</TabsTrigger>
+          <TabsTrigger value="lost">Search lost reports</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -62,7 +62,7 @@ export function ItemSearch() {
               <Link
                 key={r.id}
                 href={`/items/${r.id}`}
-                className="flex gap-4 rounded-lg border border-border p-4 transition-colors hover:bg-surface"
+                className="flex gap-4 rounded-lg border border-border p-4 transition-colors hover:bg-secondary"
               >
                 {r.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -72,7 +72,7 @@ export function ItemSearch() {
                     className="size-16 shrink-0 rounded-md border border-border object-cover"
                   />
                 ) : (
-                  <div className="size-16 shrink-0 rounded-md bg-surface" />
+                  <div className="size-16 shrink-0 rounded-md bg-secondary" />
                 )}
                 <div className="flex flex-1 flex-col gap-1">
                   <div className="flex items-center justify-between gap-2">

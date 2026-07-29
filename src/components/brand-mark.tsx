@@ -27,7 +27,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={className}>
-      FindIt <span className="font-normal opacity-70">Campus</span>
+      TrackIt <span className="font-normal opacity-70">Campus</span>
     </span>
   );
 }

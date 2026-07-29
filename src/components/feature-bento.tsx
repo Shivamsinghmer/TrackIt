@@ -10,24 +10,27 @@ function Card({
   title,
   body,
   children,
+  planned = false,
   className = "",
 }: {
   title: string;
   body: string;
   children: ReactNode;
+  planned?: boolean;
   className?: string;
 }) {
   return (
     <div
-      className={`flex flex-col gap-4 rounded-2xl border border-[#f4f1f2]/10 bg-[#131011] p-5 md:p-6 ${className}`}
+      className={`flex flex-col gap-4 border border-border bg-card p-5 shadow-xs md:p-6 ${className}`}
     >
       <div className="flex flex-col gap-2">
-        <h3 className="font-heading text-lg font-medium tracking-wide uppercase">
+        <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase">
           {title}
+          {planned && <Chip>Planned</Chip>}
         </h3>
-        <p className="text-sm leading-relaxed text-[#f4f1f2]/60">{body}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
       </div>
-      <div className="mt-auto overflow-hidden rounded-xl border border-[#f4f1f2]/10 bg-[#0d0a0b] p-4">
+      <div className="mt-auto overflow-hidden border border-border bg-secondary p-4">
         {children}
       </div>
     </div>
@@ -39,13 +42,11 @@ function Chip({
   tone = "muted",
 }: {
   children: ReactNode;
-  tone?: "muted" | "rose" | "teal" | "green";
+  tone?: "muted" | "accent";
 }) {
   const tones = {
-    muted: "bg-[#f4f1f2]/10 text-[#f4f1f2]/70",
-    rose: "bg-[#ca5a89]/20 text-[#f075a8]",
-    teal: "bg-[#20acb3]/20 text-[#5fd0d6]",
-    green: "bg-[#2f9e5f]/20 text-[#6ede9b]",
+    muted: "bg-muted text-muted-foreground",
+    accent: "bg-accent text-accent-foreground",
   };
   return (
     <span
@@ -56,11 +57,11 @@ function Chip({
   );
 }
 
-function Thumb({ tone = "#3a2630" }: { tone?: string }) {
+function Thumb({ tone = "var(--muted)" }: { tone?: string }) {
   return (
     <span
       aria-hidden
-      className="block size-8 shrink-0 rounded-md"
+      className="block size-8 shrink-0 border border-border"
       style={{ background: tone }}
     />
   );
@@ -77,23 +78,23 @@ export function FeatureBento() {
       >
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2.5">
-            <Thumb tone="#4a2030" />
+            <Thumb tone="var(--muted)" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[11px] font-bold">Steel water bottle</span>
-              <span className="truncate text-[10px] text-[#f4f1f2]/45">
+              <span className="truncate text-[10px] text-muted-foreground">
                 Lost · Gym
               </span>
             </div>
           </div>
           <div className="flex items-center gap-2 pl-4">
-            <span aria-hidden className="h-4 w-px bg-[#ca5a89]/50" />
-            <Chip tone="rose">87% match</Chip>
+            <span aria-hidden className="h-4 w-px bg-accent-foreground/50" />
+            <Chip tone="accent">87% match</Chip>
           </div>
           <div className="flex items-center gap-2.5">
-            <Thumb tone="#2f3f42" />
+            <Thumb tone="var(--accent)" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[11px] font-bold">Silver flask</span>
-              <span className="truncate text-[10px] text-[#f4f1f2]/45">
+              <span className="truncate text-[10px] text-muted-foreground">
                 Found · Library desk
               </span>
             </div>
@@ -107,7 +108,7 @@ export function FeatureBento() {
         body="Describe it the way you'd say it out loud. No categories, no filters."
       >
         <div className="flex flex-col gap-2.5">
-          <div className="rounded-lg border border-[#f4f1f2]/12 bg-[#f4f1f2]/5 px-2.5 py-1.5 text-[11px] text-[#f4f1f2]/80">
+          <div className="border border-border bg-card px-2.5 py-1.5 text-[11px] text-foreground">
             black wallet near the library
           </div>
           {[
@@ -115,9 +116,9 @@ export function FeatureBento() {
             ["Card holder, black", "64%"],
           ].map(([label, score]) => (
             <div key={label} className="flex items-center gap-2">
-              <Thumb tone="#332430" />
+              <Thumb tone="var(--muted)" />
               <span className="flex-1 truncate text-[11px]">{label}</span>
-              <Chip tone="rose">{score}</Chip>
+              <Chip tone="accent">{score}</Chip>
             </div>
           ))}
         </div>
@@ -137,9 +138,9 @@ export function FeatureBento() {
             <li key={q} className="flex items-start gap-2">
               <span
                 aria-hidden
-                className="mt-[3px] size-3.5 shrink-0 rounded-full border border-[#f075a8]/50 bg-[#ca5a89]/20"
+                className="mt-[3px] size-3.5 shrink-0 rounded-full border border-accent-foreground/50 bg-accent"
               />
-              <span className="text-[11px] leading-snug text-[#f4f1f2]/75">{q}</span>
+              <span className="text-[11px] leading-snug text-foreground">{q}</span>
             </li>
           ))}
         </ul>
@@ -152,15 +153,15 @@ export function FeatureBento() {
         body="Tell the assistant what happened; it files the report or runs the search for you."
       >
         <div className="flex flex-col gap-2">
-          <div className="ml-auto max-w-[80%] rounded-lg rounded-br-sm bg-[#7a204a] px-2.5 py-1.5 text-[11px] text-[#f4f1f2]">
+          <div className="ml-auto max-w-[80%] bg-primary px-2.5 py-1.5 text-[11px] text-primary-foreground">
             I left my blue umbrella in the canteen yesterday
           </div>
-          <div className="mr-auto max-w-[85%] rounded-lg rounded-bl-sm bg-[#f4f1f2]/8 px-2.5 py-1.5 text-[11px] text-[#f4f1f2]/80">
+          <div className="mr-auto max-w-[85%] border border-border bg-card px-2.5 py-1.5 text-[11px] text-foreground">
             Two umbrellas were handed in near there. Want me to file the report
             as well?
           </div>
           <div className="flex items-center gap-2 pt-1">
-            <Chip tone="teal">search_items</Chip>
+            <Chip tone="accent">search_items</Chip>
             <Chip tone="muted">draft_report</Chip>
           </div>
         </div>
@@ -169,7 +170,8 @@ export function FeatureBento() {
       <Card
         className="md:col-span-3"
         title="Where things go missing"
-        body="Recovery rates and loss hotspots, so campus staff can act on the pattern."
+        planned
+        body="Recovery rates and loss hotspots, so campus staff can act on the pattern. Figures shown are illustrative."
       >
         <div className="flex flex-col gap-2.5">
           {[
@@ -179,16 +181,16 @@ export function FeatureBento() {
             ["Hostel block C", 24],
           ].map(([label, pct]) => (
             <div key={label as string} className="flex items-center gap-3">
-              <span className="w-24 shrink-0 truncate text-[11px] text-[#f4f1f2]/70">
+              <span className="w-24 shrink-0 truncate text-[11px] text-muted-foreground">
                 {label}
               </span>
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#f4f1f2]/8">
+              <span className="h-1.5 flex-1 overflow-hidden bg-muted">
                 <span
-                  className="block h-full rounded-full bg-gradient-to-r from-[#7a204a] to-[#f075a8]"
+                  className="block h-full bg-accent-foreground"
                   style={{ width: `${pct}%` }}
                 />
               </span>
-              <span className="w-8 shrink-0 text-right text-[10px] tabular-nums text-[#f4f1f2]/50">
+              <span className="w-8 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
                 {pct}%
               </span>
             </div>

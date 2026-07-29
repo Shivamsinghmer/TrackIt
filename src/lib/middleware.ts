@@ -42,7 +42,6 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl
   const isPublic =
     pathname === '/' ||
-    pathname.startsWith('/login') ||
     pathname.startsWith('/auth')
 
   if (!user && !isPublic) {

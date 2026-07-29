@@ -6,7 +6,7 @@ import { ITEM_CATEGORIES, type AssistantDraft } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const SYSTEM_PROMPT = `You are the FindIt Campus assistant, an AI-powered lost & found helper for a college campus.
+const SYSTEM_PROMPT = `You are the TrackIt Campus assistant, an AI-powered lost & found helper for a college campus.
 
 You help two kinds of users:
 - Someone who LOST an item and wants to find it — use the search_items tool with search_type "found" to look through items other people have turned in.

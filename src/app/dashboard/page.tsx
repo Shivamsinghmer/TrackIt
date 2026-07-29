@@ -48,7 +48,7 @@ export default async function DashboardPage() {
         </Link>
 
         <div className="flex flex-col gap-3">
-          <h2 className="font-heading text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          <h2 className="font-serif text-sm font-medium tracking-wide text-muted-foreground uppercase">
             Your reports
           </h2>
           {!myItems?.length ? (
@@ -62,7 +62,7 @@ export default async function DashboardPage() {
                 <Link
                   key={item.id}
                   href={`/items/${item.id}`}
-                  className="flex items-center justify-between rounded-lg border border-border p-3 text-sm transition-colors hover:bg-surface"
+                  className="flex items-center justify-between rounded-lg border border-border p-3 text-sm transition-colors hover:bg-secondary"
                 >
                   <span className="font-medium">{item.title}</span>
                   <span className="text-muted-foreground capitalize">

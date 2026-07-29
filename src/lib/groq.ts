@@ -40,8 +40,8 @@ async function callGroq(
   messages: ChatMessage[],
   tools?: ToolDefinition[]
 ): Promise<GroqChatResponse["choices"][number]["message"]> {
-  const apiKey = process.env.GROQ;
-  if (!apiKey) throw new Error("Missing GROQ API key");
+  const apiKey = process.env.GROQ_API_KEY ?? process.env.GROQ;
+  if (!apiKey) throw new Error("Missing GROQ_API_KEY");
 
   const res = await fetch(GROQ_API_URL, {
     method: "POST",

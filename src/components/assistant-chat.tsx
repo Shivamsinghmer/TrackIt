@@ -90,7 +90,7 @@ export function AssistantChat() {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         {entries.map((entry, i) => (
           <div
             key={i}
@@ -101,7 +101,7 @@ export function AssistantChat() {
             }
           >
             {entry.role === "assistant" ? (
-              <div className="rounded-lg bg-surface px-4 py-2 text-sm">{entry.content}</div>
+              <div className="rounded-lg bg-secondary px-4 py-2 text-sm">{entry.content}</div>
             ) : (
               entry.content
             )}
@@ -112,7 +112,7 @@ export function AssistantChat() {
                   <Link
                     key={r.id}
                     href={`/items/${r.id}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm hover:bg-surface"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm hover:bg-secondary"
                   >
                     <span className="font-medium">{r.title}</span>
                     <Badge className="bg-accent text-accent-foreground">

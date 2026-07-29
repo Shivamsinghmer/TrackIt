@@ -10,7 +10,7 @@ Students, faculty, security staff, and campus administrators. The core user (stu
 
 ## Product Purpose
 
-FindIt Campus is an AI-powered lost & found system for a college campus: report a lost or found item, get matched via image + text similarity (Jina CLIP embeddings), verify legitimate claims, and close the loop faster than a manual, no records process would let you. Success = higher recovery rate, less back-and-forth, less burden on campus security/admin staff.
+TrackIt Campus is an AI-powered lost & found system for a college campus: report a lost or found item, get matched via image + text similarity (Jina CLIP embeddings), verify legitimate claims, and close the loop faster than a manual, no records process would let you. Success = higher recovery rate, less back-and-forth, less burden on campus security/admin staff.
 
 ## Brand Personality
 

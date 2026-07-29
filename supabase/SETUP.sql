@@ -1,5 +1,5 @@
 -- ============================================================
--- FindIt Campus — ONE-SHOT DATABASE SETUP
+-- TrackIt Campus — ONE-SHOT DATABASE SETUP
 --
 -- Paste this whole file into the Supabase SQL Editor and hit Run:
 --   https://supabase.com/dashboard/project/pxpnpuadzhfwyhlihuzp/sql/new

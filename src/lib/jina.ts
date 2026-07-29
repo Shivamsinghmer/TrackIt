@@ -7,8 +7,8 @@ type JinaEmbeddingResponse = {
 };
 
 async function getEmbeddings(inputs: EmbeddingInput[]): Promise<number[][]> {
-  const apiKey = process.env.JINA;
-  if (!apiKey) throw new Error("Missing JINA API key");
+  const apiKey = process.env.JINA_API_KEY ?? process.env.JINA;
+  if (!apiKey) throw new Error("Missing JINA_API_KEY");
 
   const res = await fetch(JINA_API_URL, {
     method: "POST",

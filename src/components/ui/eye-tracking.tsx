@@ -76,12 +76,17 @@ function Eye({
 }: EyeProps) {
   const eyeRef = React.useRef<HTMLDivElement>(null)
   const [isBlinking, setIsBlinking] = React.useState(false)
-  const [pupilScale, setPupilScale] = React.useState(1)
 
   const x = useMotionValue(0)
   const y = useMotionValue(0)
+  const pupilScale = useMotionValue(1)
   const springX = useSpring(x, { stiffness: 300, damping: 25, mass: 0.5 })
   const springY = useSpring(y, { stiffness: 300, damping: 25, mass: 0.5 })
+  const pupilScaleSpring = useSpring(pupilScale, {
+    stiffness: 220,
+    damping: 24,
+    mass: 0.6,
+  })
 
   const irisSize = eyeSize * 0.45
   const pupilSize = irisSize * 0.5
@@ -93,21 +98,25 @@ function Eye({
 
     const blink = () => {
       setIsBlinking(true)
-      setTimeout(() => setIsBlinking(false), 150)
+      window.setTimeout(() => setIsBlinking(false), 150)
     }
 
     // Random offset per eye so they don't all blink at the exact same time
     const randomOffset = Math.random() * 200
-    const timeout = setTimeout(() => {
+    let intervalId: number | null = null
+    const timeoutId = window.setTimeout(() => {
       blink()
-      const interval = setInterval(blink, blinkInterval + Math.random() * 1000)
-      return () => clearInterval(interval)
+      intervalId = window.setInterval(
+        blink,
+        blinkInterval + Math.random() * 1000
+      )
     }, randomOffset)
 
-    const interval = setInterval(blink, blinkInterval + Math.random() * 1000)
     return () => {
-      clearTimeout(timeout)
-      clearInterval(interval)
+      window.clearTimeout(timeoutId)
+      if (intervalId !== null) {
+        window.clearInterval(intervalId)
+      }
     }
   }, [blinkInterval])
 
@@ -140,7 +149,7 @@ function Eye({
       // Reactive pupil dilation based on distance
       if (reactivePupil) {
         const proximityScale = distance < 200 ? 1.3 - (distance / 200) * 0.3 : 0.85 + (Math.min(distance, 800) / 800) * 0.15
-        setPupilScale(proximityScale)
+        pupilScale.set(proximityScale)
       }
 
       animFrame = requestAnimationFrame(update)
@@ -148,7 +157,7 @@ function Eye({
 
     animFrame = requestAnimationFrame(update)
     return () => cancelAnimationFrame(animFrame)
-  }, [x, y, maxOffset, reactivePupil, mouseX, mouseY])
+  }, [x, y, maxOffset, reactivePupil, mouseX, mouseY, pupilScale])
 
   // Rotation transform for iris detail
   const irisRotation = useTransform(springX, [-maxOffset, maxOffset], [-15, 15])
@@ -310,9 +319,7 @@ function Eye({
               variant === "cyber"
                 ? `0 0 10px ${irisColor}88`
                 : undefined,
-          }}
-          animate={{
-            scale: reactivePupil ? pupilScale : 1,
+            scale: reactivePupil ? pupilScaleSpring : 1,
           }}
           transition={{ duration: 0.3, ease: "easeOut" }}
         />
