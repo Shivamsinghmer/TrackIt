@@ -66,16 +66,21 @@ export default async function ItemsPage() {
                       </span>
                     )}
                   </div>
-                  <Badge
-                    variant="outline"
-                    className={
-                      item.type === "lost"
-                        ? "border-destructive/30 text-destructive"
-                        : "border-accent-foreground/40 text-accent-foreground"
-                    }
-                  >
-                    {item.type}
-                  </Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Badge
+                      variant="outline"
+                      className={
+                        item.type === "lost"
+                          ? "border-destructive/30 text-destructive"
+                          : "border-accent-foreground/40 text-accent-foreground"
+                      }
+                    >
+                      {item.type}
+                    </Badge>
+                    <Badge variant="outline" className="capitalize">
+                      {item.status}
+                    </Badge>
+                  </div>
                 </Link>
               ))}
             </div>

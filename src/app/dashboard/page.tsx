@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/server";
 import { AppHeader } from "@/components/app-header";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/lib/types";
@@ -65,9 +66,21 @@ export default async function DashboardPage() {
                   className="flex items-center justify-between rounded-lg border border-border p-3 text-sm transition-colors hover:bg-secondary"
                 >
                   <span className="font-medium">{item.title}</span>
-                  <span className="text-muted-foreground capitalize">
-                    {item.type} &middot; {item.status}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Badge
+                      variant="outline"
+                      className={
+                        item.type === "lost"
+                          ? "border-destructive/30 text-destructive"
+                          : "border-accent-foreground/40 text-accent-foreground"
+                      }
+                    >
+                      {item.type}
+                    </Badge>
+                    <Badge variant="outline" className="capitalize">
+                      {item.status}
+                    </Badge>
+                  </div>
                 </Link>
               ))}
             </div>
